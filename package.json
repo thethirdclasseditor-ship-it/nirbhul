@@ -8,13 +8,14 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "pnpm compile:data && astro build",
+    "build": "pnpm compile:data && pnpm generate:sitemap && astro build",
     "preview": "wrangler dev",
     "check": "astro check",
     "lint": "oxlint src scripts tests",
     "test": "vitest run",
     "compile:data": "tsx scripts/compile-chunks.ts",
     "compile:data:strict": "tsx scripts/compile-chunks.ts --strict",
+    "generate:sitemap": "tsx scripts/generate-sitemap.ts",
     "migrate:legacy": "tsx scripts/migrate-legacy-data.ts",
     "deploy": "pnpm build && wrangler deploy"
   },
@@ -28,6 +29,7 @@
     "astro": "^5.7.0",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
+    "katex": "^0.16.21",
     "nanostores": "^1.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -35,6 +37,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
+    "@types/katex": "^0.16.7",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
