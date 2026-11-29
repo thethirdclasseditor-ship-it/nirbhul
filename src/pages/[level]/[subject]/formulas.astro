@@ -1,0 +1,96 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { BRAND } from '@config/brand';
+import {
+  FormulaSheetView,
+  type ChapterFormulaGroup,
+} from '@features/formulas/FormulaSheetView';
+import {
+  getLevelInfo,
+  getMergedSubjectsAtBuild,
+  readChapterChunkAtBuild,
+} from '@lib/serverCatalog';
+import { toBanglaDigits } from '@lib/time';
+import type { SubjectManifestEntry } from '@/types/content';
+
+export function getStaticPaths() {
+  return getMergedSubjectsAtBuild()
+    .filter((s) => s.formulaCount > 0)
+    .map((subject) => ({
+      params: { level: subject.level, subject: subject.slug },
+      props: { subject },
+    }));
+}
+
+interface Props {
+  subject: SubjectManifestEntry;
+}
+
+const { subject } = Astro.props;
+const levelInfo = getLevelInfo(subject.level);
+const canonicalPath = `/${subject.level}/${subject.slug}/formulas`;
+
+const groups: ChapterFormulaGroup[] = [];
+for (const ch of subject.chapters) {
+  if (ch.formulaCount === 0) continue;
+  const chunk = readChapterChunkAtBuild(ch);
+  if (chunk && chunk.formulas.length > 0) {
+    groups.push({
+      chapterNo: ch.chapterNo,
+      chapterTitleBn: ch.titleBn,
+      formulas: chunk.formulas,
+    });
+  }
+}
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: BRAND.nameBn, item: BRAND.siteUrl },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: levelInfo?.shortTitleBn ?? subject.level.toUpperCase(),
+      item: new URL(`/${subject.level}`, BRAND.siteUrl).toString(),
+    },
+    {
+      '@type': 'ListItem',
+      position: 3,
+      name: subject.titleBn,
+      item: new URL(`/${subject.level}/${subject.slug}`, BRAND.siteUrl).toString(),
+    },
+    {
+      '@type': 'ListItem',
+      position: 4,
+      name: 'সূত্রব্যাংক',
+      item: new URL(canonicalPath, BRAND.siteUrl).toString(),
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${subject.titleBn} — সম্পূর্ণ অধ্যায়ভিত্তিক সূত্রব্যাংক | ${BRAND.nameBn}`}
+  description={`${subject.titleBn} এর মোট ${toBanglaDigits(subject.formulaCount)}টি গুরুত্বপূর্ণ সূত্র, ব্লার-টু-রিকল রিভিশন এবং প্রিন্ট শিট।`}
+  canonicalPath={canonicalPath}
+  structuredData={breadcrumbSchema}
+>
+  <nav class="breadcrumb-nav" aria-label="ব্রেডক্রাম্ব">
+    <a href="/">হোম</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/${subject.level}`}>{levelInfo?.shortTitleBn ?? subject.level}</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/${subject.level}/${subject.slug}`}>{subject.titleBn}</a>
+    <span aria-hidden="true">/</span>
+    <span>সূত্রব্যাংক</span>
+  </nav>
+
+  <FormulaSheetView
+    client:load
+    subjectSlug={subject.slug}
+    subjectTitleBn={subject.titleBn}
+    accentHex={subject.accentHex}
+    groups={groups}
+  />
+</BaseLayout>
