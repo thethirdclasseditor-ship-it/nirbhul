@@ -2,6 +2,9 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { HomeDashboard } from '@features/home/HomeDashboard';
 import { BRAND } from '@config/brand';
+import { getMergedSubjectsAtBuild } from '@lib/serverCatalog';
+
+const subjects = getMergedSubjectsAtBuild();
 ---
 
 <BaseLayout
@@ -9,5 +12,5 @@ import { BRAND } from '@config/brand';
   description={BRAND.descriptionBn}
   canonicalPath="/"
 >
-  <HomeDashboard client:load />
+  <HomeDashboard client:load subjects={subjects} />
 </BaseLayout>
