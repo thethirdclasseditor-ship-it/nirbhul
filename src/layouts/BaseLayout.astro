@@ -5,7 +5,9 @@ import '@fontsource/hind-siliguri/700.css';
 import '@fontsource/noto-sans-bengali/400.css';
 import '@fontsource/noto-sans-bengali/600.css';
 import '@fontsource/noto-sans-bengali/700.css';
+import 'katex/dist/katex.min.css';
 import '@/styles/global.css';
+import '@/styles/study.css';
 
 import { BRAND } from '@config/brand';
 import { ThemeToggle } from '@features/layout/ThemeToggle';
@@ -15,6 +17,7 @@ interface Props {
   description?: string;
   canonicalPath?: string;
   noindex?: boolean;
+  structuredData?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const {
@@ -22,6 +25,7 @@ const {
   description = BRAND.descriptionBn,
   canonicalPath = Astro.url.pathname,
   noindex = false,
+  structuredData,
 } = Astro.props;
 
 const canonicalUrl = new URL(canonicalPath, BRAND.siteUrl).toString();
@@ -44,6 +48,15 @@ const orgSchema = {
     },
   ],
 };
+
+const extraSchemas = structuredData
+  ? Array.isArray(structuredData)
+    ? structuredData
+    : [structuredData]
+  : [];
+
+const safeJsonLd = (obj: Record<string, unknown>) =>
+  JSON.stringify(obj).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
@@ -70,7 +83,10 @@ const orgSchema = {
 
     <!-- External theme initializer (keeps strict CSP script-src 'self' intact) -->
     <script src="/theme-init.js"></script>
-    <script type="application/ld+json" set:html={JSON.stringify(orgSchema)} />
+    <script type="application/ld+json" set:html={safeJsonLd(orgSchema)} />
+    {extraSchemas.map((schema) => (
+      <script type="application/ld+json" set:html={safeJsonLd(schema)} />
+    ))}
   </head>
   <body>
     <header class="site-header glass-surface">
@@ -87,6 +103,13 @@ const orgSchema = {
             aria-current={currentPath === '/' ? 'page' : undefined}
           >
             হোম
+          </a>
+          <a
+            href="/mock-test"
+            class="header-nav-link"
+            aria-current={currentPath.startsWith('/mock-test') ? 'page' : undefined}
+          >
+            মডেল টেস্ট
           </a>
           <a
             href="/daily"
@@ -108,13 +131,6 @@ const orgSchema = {
             aria-current={currentPath.startsWith('/review') ? 'page' : undefined}
           >
             ভুল ব্যাংক
-          </a>
-          <a
-            href="/leaderboard"
-            class="header-nav-link"
-            aria-current={currentPath.startsWith('/leaderboard') ? 'page' : undefined}
-          >
-            র‍্যাংকিং
           </a>
         </nav>
 
@@ -143,15 +159,15 @@ const orgSchema = {
         <span>হোম</span>
       </a>
       <a
-        href="/review"
+        href="/mock-test"
         class="bottom-nav-item"
-        aria-current={currentPath.startsWith('/review') ? 'page' : undefined}
+        aria-current={currentPath.startsWith('/mock-test') ? 'page' : undefined}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M7 9h10M7 13h6" />
         </svg>
-        <span>রিভিশন</span>
+        <span>মক টেস্ট</span>
       </a>
       <a
         href="/battle"
@@ -164,19 +180,15 @@ const orgSchema = {
         <span>ব্যাটল</span>
       </a>
       <a
-        href="/leaderboard"
+        href="/review"
         class="bottom-nav-item"
-        aria-current={currentPath.startsWith('/leaderboard') ? 'page' : undefined}
+        aria-current={currentPath.startsWith('/review') ? 'page' : undefined}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-          <path d="M4 22h16" />
-          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
-          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
-          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
         </svg>
-        <span>র‍্যাংকিং</span>
+        <span>রিভিশন</span>
       </a>
     </nav>
   </body>
