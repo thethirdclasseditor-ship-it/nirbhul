@@ -1,0 +1,42 @@
+{
+  "name": "nirbhul-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler dev",
+    "check": "astro check",
+    "lint": "oxlint src scripts",
+    "test": "vitest run --passWithNoTests",
+    "deploy": "astro build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^12.6.0",
+    "@astrojs/react": "^4.2.0",
+    "@fontsource/hind-siliguri": "^5.2.0",
+    "@fontsource/noto-sans-bengali": "^5.2.0",
+    "@nanostores/react": "^1.0.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "astro": "^5.7.0",
+    "dexie": "^4.0.11",
+    "dexie-react-hooks": "^1.1.7",
+    "nanostores": "^1.0.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "oxlint": "^0.16.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0",
+    "wrangler": "^4.14.0"
+  }
+}
