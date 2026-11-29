@@ -8,12 +8,15 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "pnpm compile:data && astro build",
     "preview": "wrangler dev",
     "check": "astro check",
-    "lint": "oxlint src scripts",
-    "test": "vitest run --passWithNoTests",
-    "deploy": "astro build && wrangler deploy"
+    "lint": "oxlint src scripts tests",
+    "test": "vitest run",
+    "compile:data": "tsx scripts/compile-chunks.ts",
+    "compile:data:strict": "tsx scripts/compile-chunks.ts --strict",
+    "migrate:legacy": "tsx scripts/migrate-legacy-data.ts",
+    "deploy": "pnpm build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.0",
@@ -32,9 +35,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
+    "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "oxlint": "^0.16.0",
+    "tsx": "^4.19.3",
     "typescript": "^5.8.0",
     "vitest": "^3.1.0",
     "wrangler": "^4.14.0"
