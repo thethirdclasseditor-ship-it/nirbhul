@@ -1,0 +1,206 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { BRAND } from '@config/brand';
+import { OfflineSaveButton } from '@features/subject/OfflineSaveButton';
+import {
+  getLevelInfo,
+  getMergedSubjectsAtBuild,
+  getSubjectAtBuild,
+} from '@lib/serverCatalog';
+import { toBanglaDigits } from '@lib/time';
+
+export function getStaticPaths() {
+  return getMergedSubjectsAtBuild().map((subject) => ({
+    params: { level: subject.level, subject: subject.slug },
+  }));
+}
+
+const { level, subject: subjectSlug } = Astro.params;
+const levelInfo = getLevelInfo(level ?? '');
+const subject = getSubjectAtBuild(level ?? '', subjectSlug ?? '');
+
+if (!levelInfo || !subject) {
+  return Astro.redirect('/404');
+}
+
+const maxChapterItems = Math.max(
+  1,
+  ...subject.chapters.map((c) => c.mcqCount + c.cqCount * 5),
+);
+
+const modeHintBn =
+  subject.mode === 'mcq_cq3'
+    ? 'MCQ ও ৩-অংশের সৃজনশীল (১০ নম্বর: ক, খ, গ)'
+    : subject.mode === 'mcq_cq4'
+      ? 'MCQ ও ৪-অংশের সৃজনশীল (১০ নম্বর: ক, খ, গ, ঘ)'
+      : subject.mode === 'written'
+        ? 'প্যাসেজ, ব্যাকরণ ও রিটেন প্রস্তুতি'
+        : 'বোর্ড ও ভর্তি স্ট্যান্ডার্ড MCQ অনুশীলন';
+
+const canonicalPath = `/${subject.level}/${subject.slug}`;
+const subjectUrl = new URL(canonicalPath, BRAND.siteUrl).toString();
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: BRAND.nameBn, item: BRAND.siteUrl },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: levelInfo.shortTitleBn,
+        item: new URL(`/${levelInfo.id}`, BRAND.siteUrl).toString(),
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: subject.titleBn,
+        item: subjectUrl,
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name: `${levelInfo.shortTitleBn} ${subject.titleBn}`,
+    description: `${subject.titleBn} — ${modeHintBn}।`,
+    provider: {
+      '@type': 'Organization',
+      name: BRAND.nameBn,
+      sameAs: BRAND.siteUrl,
+    },
+    inLanguage: 'bn-BD',
+    url: subjectUrl,
+  },
+];
+---
+
+<BaseLayout
+  title={`${levelInfo.shortTitleBn} ${subject.titleBn} — অধ্যায়ভিত্তিক MCQ, CQ ও সূত্র | ${BRAND.nameBn}`}
+  description={`${subject.titleBn} এর সব অধ্যায়ের বোর্ড প্রশ্ন, ব্যাখ্যাসহ MCQ, সৃজনশীল (CQ) ও সূত্রব্যাংক।`}
+  canonicalPath={canonicalPath}
+  structuredData={schemas}
+>
+  <nav class="breadcrumb-nav" aria-label="ব্রেডক্রাম্ব">
+    <a href="/">হোম</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/${levelInfo.id}`}>{levelInfo.shortTitleBn}</a>
+    <span aria-hidden="true">/</span>
+    <span>{subject.titleBn}</span>
+  </nav>
+
+  <section class="hub-hero" style={`--subject-accent: ${subject.accentHex}`}>
+    <div class="hub-hero-row">
+      <div>
+        {subject.paperLabelBn && (
+          <span class="hub-kicker">{subject.paperLabelBn}</span>
+        )}
+        <h1 class="hub-title">{subject.titleBn}</h1>
+        <p class="hub-desc">{modeHintBn}</p>
+      </div>
+    </div>
+
+    <div class="hub-actions-row">
+      {subject.mcqCount > 0 && (
+        <span class="subject-pill is-live">
+          {toBanglaDigits(subject.mcqCount)} MCQ
+        </span>
+      )}
+      {subject.cqCount > 0 && (
+        <span class="subject-pill is-live">
+          {toBanglaDigits(subject.cqCount)} CQ
+        </span>
+      )}
+      {subject.formulaCount > 0 && (
+        <a
+          href={`/${subject.level}/${subject.slug}/formulas`}
+          class="secondary-btn"
+        >
+          📐 সূত্রব্যাংক ({toBanglaDigits(subject.formulaCount)})
+        </a>
+      )}
+      <OfflineSaveButton
+        client:load
+        level={subject.level}
+        subjectSlug={subject.slug}
+        chapters={subject.chapters.map((c) => ({
+          chapterNo: c.chapterNo,
+          chunkPath: c.chunkPath,
+          chunkHash: c.chunkHash,
+        }))}
+      />
+    </div>
+  </section>
+
+  <section
+    aria-label="অধ্যায় তালিকা"
+    style={`--subject-accent: ${subject.accentHex}`}
+  >
+    <div class="section-header-row" style="margin-bottom: 10px;">
+      <h2 class="section-title">অধ্যায়ভিত্তিক অনুশীলন</h2>
+      <span class="section-meta">
+        {toBanglaDigits(subject.chapters.length)}টি অধ্যায়
+      </span>
+    </div>
+
+    {subject.chapters.length === 0 ? (
+      <div class="ev-card empty-state-card">
+        এই বিষয়ের অধ্যায়ভিত্তিক ভেরিফায়েড প্রশ্নব্যাংক শিগগিরই যুক্ত হচ্ছে। পুরোনো ডেটা ফাইল থাকলে <code>pnpm migrate:legacy && pnpm compile:data</code> রান করলেই এখানে সব অধ্যায় চলে আসবে।
+      </div>
+    ) : (
+      <div class="chapter-list">
+        {subject.chapters.map((chapter) => {
+          const weightPct = Math.max(
+            12,
+            Math.round(
+              ((chapter.mcqCount + chapter.cqCount * 5) / maxChapterItems) * 100,
+            ),
+          );
+
+          return (
+            <article class="ev-card chapter-card">
+              <div class="chapter-card-head">
+                <span class="chapter-num-badge">
+                  {toBanglaDigits(String(chapter.chapterNo).padStart(2, '0'))}
+                </span>
+                <div>
+                  <h3 class="chapter-title">{chapter.titleBn}</h3>
+                  <div class="chapter-submeta">
+                    {chapter.mcqCount > 0 && `${toBanglaDigits(chapter.mcqCount)} MCQ`}
+                    {chapter.mcqCount > 0 && chapter.cqCount > 0 && ' • '}
+                    {chapter.cqCount > 0 && `${toBanglaDigits(chapter.cqCount)} CQ`}
+                    {chapter.formulaCount > 0 && ` • ${toBanglaDigits(chapter.formulaCount)} সূত্র`}
+                  </div>
+                </div>
+              </div>
+
+              <div class="weightage-track" title="প্রশ্নব্যাংক গুরুত্ব">
+                <div class="weightage-fill" style={`width: ${weightPct}%`} />
+              </div>
+
+              <div class="chapter-cta-row">
+                {chapter.mcqCount > 0 && (
+                  <a
+                    href={`/${subject.level}/${subject.slug}/${chapter.slug}/mcq`}
+                    class="chapter-cta-link is-primary"
+                  >
+                    MCQ অনুশীলন
+                  </a>
+                )}
+                {chapter.cqCount > 0 && subject.mode !== 'mcq_only' && (
+                  <a
+                    href={`/${subject.level}/${subject.slug}/${chapter.slug}/cq`}
+                    class={`chapter-cta-link${chapter.mcqCount === 0 ? ' is-primary' : ''}`}
+                  >
+                    সৃজনশীল (CQ)
+                  </a>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    )}
+  </section>
+</BaseLayout>
