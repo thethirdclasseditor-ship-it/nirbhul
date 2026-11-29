@@ -1,0 +1,119 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { BRAND } from '@config/brand';
+import { CqReaderView } from '@features/cq-reader/CqReaderView';
+import {
+  getLevelInfo,
+  getMergedSubjectsAtBuild,
+  readChapterChunkAtBuild,
+} from '@lib/serverCatalog';
+import { toBanglaDigits } from '@lib/time';
+import type { ChapterManifestEntry, SubjectManifestEntry } from '@/types/content';
+
+export function getStaticPaths() {
+  const paths: Array<{
+    params: { level: string; subject: string; chapter: string };
+    props: { subject: SubjectManifestEntry; chapter: ChapterManifestEntry };
+  }> = [];
+
+  for (const subject of getMergedSubjectsAtBuild()) {
+    if (subject.mode === 'mcq_only') continue;
+    for (const chapter of subject.chapters) {
+      if (chapter.cqCount > 0) {
+        paths.push({
+          params: {
+            level: subject.level,
+            subject: subject.slug,
+            chapter: chapter.slug,
+          },
+          props: { subject, chapter },
+        });
+      }
+    }
+  }
+
+  return paths;
+}
+
+interface Props {
+  subject: SubjectManifestEntry;
+  chapter: ChapterManifestEntry;
+}
+
+const { subject, chapter } = Astro.props;
+const levelInfo = getLevelInfo(subject.level);
+const preloadedChunk = readChapterChunkAtBuild(chapter);
+const canonicalPath = `/${subject.level}/${subject.slug}/${chapter.slug}/cq`;
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: BRAND.nameBn, item: BRAND.siteUrl },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: levelInfo?.shortTitleBn ?? subject.level.toUpperCase(),
+      item: new URL(`/${subject.level}`, BRAND.siteUrl).toString(),
+    },
+    {
+      '@type': 'ListItem',
+      position: 3,
+      name: subject.titleBn,
+      item: new URL(`/${subject.level}/${subject.slug}`, BRAND.siteUrl).toString(),
+    },
+    {
+      '@type': 'ListItem',
+      position: 4,
+      name: `অধ্যায় ${toBanglaDigits(chapter.chapterNo)} সৃজনশীল`,
+      item: new URL(canonicalPath, BRAND.siteUrl).toString(),
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${subject.titleBn} অধ্যায় ${toBanglaDigits(chapter.chapterNo)} (${chapter.titleBn}) সৃজনশীল (CQ) | ${BRAND.nameBn}`}
+  description={`${subject.titleBn} এর অধ্যায় ${toBanglaDigits(chapter.chapterNo)} (${chapter.titleBn}) এর ${toBanglaDigits(chapter.cqCount)}টি যাচাইকৃত বোর্ড ও কলেজ সৃজনশীল প্রশ্ন, ধাপে ধাপে উত্তর এবং সূত্র।`}
+  canonicalPath={canonicalPath}
+  structuredData={breadcrumbSchema}
+>
+  <nav class="breadcrumb-nav" aria-label="ব্রেডক্রাম্ব">
+    <a href="/">হোম</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/${subject.level}`}>{levelInfo?.shortTitleBn ?? subject.level}</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/${subject.level}/${subject.slug}`}>{subject.titleBn}</a>
+    <span aria-hidden="true">/</span>
+    <span>অধ্যায় {toBanglaDigits(chapter.chapterNo)} CQ</span>
+  </nav>
+
+  <CqReaderView
+    client:load
+    level={subject.level}
+    subjectSlug={subject.slug}
+    subjectTitleBn={subject.titleBn}
+    accentHex={subject.accentHex}
+    chapterNo={chapter.chapterNo}
+    chapterTitleBn={chapter.titleBn}
+    chunkPath={chapter.chunkPath}
+    chunkHash={chapter.chunkHash}
+    initialChunk={preloadedChunk}
+  />
+
+  {/* Crawlable static SEO summary block visible to non-JS bots */}
+  {preloadedChunk && preloadedChunk.cqs.length > 0 && (
+    <section class="ev-card seo-preview-section">
+      <h2>
+        অধ্যায় {toBanglaDigits(chapter.chapterNo)}: {chapter.titleBn} — বোর্ড সৃজনশীল সারসংক্ষেপ
+      </h2>
+      <p class="hub-desc">
+        এই অধ্যায়ে মোট {toBanglaDigits(preloadedChunk.cqs.length)}টি যাচাইকৃত সৃজনশীল (CQ) প্রশ্ন
+        {preloadedChunk.formulas.length > 0
+          ? ` ও ${toBanglaDigits(preloadedChunk.formulas.length)}টি গুরুত্বপূর্ণ সূত্র`
+          : ''}{' '}
+        রয়েছে। প্রতিটি প্রশ্নের ক, খ, গ{subject.mode !== 'mcq_cq3' ? ', ঘ' : ''} অংশের উত্তর ট্যাপ করে দেখে নাও এবং রিভিশনের জন্য পিন করে রাখো।
+      </p>
+    </section>
+  )}
+</BaseLayout>
