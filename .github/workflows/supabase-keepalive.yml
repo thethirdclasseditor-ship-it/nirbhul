@@ -1,0 +1,34 @@
+name: Supabase Free-Tier Keep-Alive
+
+on:
+  schedule:
+    # Runs every 3 days at 03:00 UTC (09:00 AM Bangladesh Time) to prevent 7-day auto-pause
+    - cron: '0 3 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Keep Supabase Project Active
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query health_ping endpoint
+        env:
+          SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Secrets not configured yet — skipping ping cleanly."
+            exit 0
+          fi
+
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${SUPABASE_URL}/rest/v1/health_ping?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+
+          echo "Supabase keep-alive HTTP status: ${STATUS}"
+          if [ "$STATUS" -ne 200 ] && [ "$STATUS" -ne 206 ]; then
+            echo "Keep-alive ping failed with HTTP ${STATUS}"
+            exit 1
+          fi
