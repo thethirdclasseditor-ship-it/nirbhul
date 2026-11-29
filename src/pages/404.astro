@@ -1,0 +1,21 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { BRAND } from '@config/brand';
+---
+
+<BaseLayout
+  title={`পেজটি পাওয়া যায়নি (404) — ${BRAND.nameBn}`}
+  description="দুঃখিত, তোমার খোঁজা পেজটি পাওয়া যায়নি।"
+  noindex={true}
+>
+  <section class="ev-card not-found-wrap">
+    <p style="margin: 0 0 6px; font-size: 2.2rem; font-weight: 700; color: var(--accent-primary);">
+      ৪০৪
+    </p>
+    <h1 style="margin: 0 0 10px; font-size: 1.25rem;">পেজটি পাওয়া যায়নি</h1>
+    <p style="margin: 0 0 20px; color: var(--text-secondary); font-size: 0.94rem;">
+      এই পেজটি হয়তো এখনো তৈরি হয়নি অথবা লিংকটি পরিবর্তিত হয়েছে। হোমপেজে ফিরে অনুশীলন শুরু করো।
+    </p>
+    <a href="/" class="primary-btn">হোমপেজে ফিরে যাও</a>
+  </section>
+</BaseLayout>
