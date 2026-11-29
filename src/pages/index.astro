@@ -1,0 +1,13 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { HomeDashboard } from '@features/home/HomeDashboard';
+import { BRAND } from '@config/brand';
+---
+
+<BaseLayout
+  title={`${BRAND.nameBn} (${BRAND.nameEn}) — ${BRAND.taglineBn}`}
+  description={BRAND.descriptionBn}
+  canonicalPath="/"
+>
+  <HomeDashboard client:load />
+</BaseLayout>
