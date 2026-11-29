@@ -1,0 +1,136 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { BRAND } from '@config/brand';
+import { McqArena } from '@features/quiz/McqArena';
+import {
+  getLevelInfo,
+  getMergedSubjectsAtBuild,
+  readChapterChunkAtBuild,
+} from '@lib/serverCatalog';
+import { toBanglaDigits } from '@lib/time';
+import type { ChapterManifestEntry, SubjectManifestEntry } from '@/types/content';
+
+export function getStaticPaths() {
+  const paths: Array<{
+    params: { level: string; subject: string; chapter: string };
+    props: { subject: SubjectManifestEntry; chapter: ChapterManifestEntry };
+  }> = [];
+
+  for (const subject of getMergedSubjectsAtBuild()) {
+    for (const chapter of subject.chapters) {
+      if (chapter.mcqCount > 0) {
+        paths.push({
+          params: {
+            level: subject.level,
+            subject: subject.slug,
+            chapter: chapter.slug,
+          },
+          props: { subject, chapter },
+        });
+      }
+    }
+  }
+
+  return paths;
+}
+
+interface Props {
+  subject: SubjectManifestEntry;
+  chapter: ChapterManifestEntry;
+}
+
+const { subject, chapter } = Astro.props;
+const levelInfo = getLevelInfo(subject.level);
+const preloadedChunk = readChapterChunkAtBuild(chapter);
+const previewMcqs = preloadedChunk?.mcqs.slice(0, 6) ?? [];
+const canonicalPath = `/${subject.level}/${subject.slug}/${chapter.slug}/mcq`;
+const optionLetters = ['ক', 'খ', 'গ', 'ঘ'] as const;
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: BRAND.nameBn, item: BRAND.siteUrl },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: levelInfo?.shortTitleBn ?? subject.level.toUpperCase(),
+      item: new URL(`/${subject.level}`, BRAND.siteUrl).toString(),
+    },
+    {
+      '@type': 'ListItem',
+      position: 3,
+      name: subject.titleBn,
+      item: new URL(`/${subject.level}/${subject.slug}`, BRAND.siteUrl).toString(),
+    },
+    {
+      '@type': 'ListItem',
+      position: 4,
+      name: `অধ্যায় ${toBanglaDigits(chapter.chapterNo)} MCQ`,
+      item: new URL(canonicalPath, BRAND.siteUrl).toString(),
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${levelInfo?.shortTitleBn ?? ''} ${subject.titleBn} অধ্যায় ${toBanglaDigits(chapter.chapterNo)} (${chapter.titleBn}) MCQ | ${BRAND.nameBn}`}
+  description={`${subject.titleBn} এর অধ্যায় ${toBanglaDigits(chapter.chapterNo)} (${chapter.titleBn}) এর ${toBanglaDigits(chapter.mcqCount)}টি বোর্ড ও গুরুত্বপূর্ণ বহুনির্বাচনি (MCQ) প্রশ্ন, ব্যাখ্যা ও মডেল টেস্ট।`}
+  canonicalPath={canonicalPath}
+  structuredData={breadcrumbSchema}
+>
+  <nav class="breadcrumb-nav" aria-label="ব্রেডক্রাম্ব">
+    <a href="/">হোম</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/${subject.level}`}>{levelInfo?.shortTitleBn ?? subject.level}</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/${subject.level}/${subject.slug}`}>{subject.titleBn}</a>
+    <span aria-hidden="true">/</span>
+    <span>অধ্যায় {toBanglaDigits(chapter.chapterNo)} MCQ</span>
+  </nav>
+
+  <McqArena
+    client:load
+    level={subject.level}
+    subjectSlug={subject.slug}
+    subjectTitleBn={subject.titleBn}
+    accentHex={subject.accentHex}
+    chapterNo={chapter.chapterNo}
+    chapterTitleBn={chapter.titleBn}
+    chunkPath={chapter.chunkPath}
+    chunkHash={chapter.chunkHash}
+    initialChunk={preloadedChunk}
+  />
+
+  {/* Substantive static HTML sample for search crawlers & zero-JS quick reading */}
+  {previewMcqs.length > 0 && (
+    <section class="ev-card seo-preview-section">
+      <h2>
+        {subject.titleBn} অধ্যায় {toBanglaDigits(chapter.chapterNo)} — নমুনা বোর্ড MCQ ও উত্তর
+      </h2>
+      <p class="hub-desc" style="margin-bottom: 12px;">
+        এই অধ্যায়ে মোট {toBanglaDigits(chapter.mcqCount)}টি ডুপ্লিকেট-মুক্ত যাচাইকৃত MCQ রয়েছে।
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        {previewMcqs.map((q, i) => (
+          <details class="cq-part-item" style="padding: 10px 12px;">
+            <summary style="cursor: pointer; font-weight: 600; font-size: 0.9rem;">
+              {toBanglaDigits(i + 1)}. {q.question}
+            </summary>
+            <div style="margin-top: 8px; font-size: 0.86rem; color: var(--text-secondary);">
+              <div>
+                <strong>সঠিক উত্তর ({optionLetters[q.correctIndex]}):</strong>{' '}
+                {q.options[q.correctIndex]}
+              </div>
+              {q.explanation && (
+                <div style="margin-top: 4px;">
+                  <strong>ব্যাখ্যা:</strong> {q.explanation}
+                </div>
+              )}
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
+  )}
+</BaseLayout>
