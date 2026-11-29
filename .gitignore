@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+.astro/
+.wrangler/
+.output/
+
+# Environment variables (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+
+# Local raw OCR / Excel dumps & temp backups
+tmp/
+backups/
+*.xlsx
+*.xls
+*.sql.enc
+*.dump
+
+# Logs & OS clutter
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Test & coverage artifacts
+coverage/
+playwright-report/
+test-results/
