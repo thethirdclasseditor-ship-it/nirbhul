@@ -1,0 +1,34 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { BRAND } from '@config/brand';
+import { CustomMockBuilder } from '@features/mock/CustomMockBuilder';
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: BRAND.nameBn, item: BRAND.siteUrl },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      name: 'কাস্টম মডেল টেস্ট',
+      item: new URL('/mock-test', BRAND.siteUrl).toString(),
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={`কাস্টম মডেল টেস্ট বিল্ডার — HSC, SSC, Admission ও BCS | ${BRAND.nameBn}`}
+  description="একাধিক অধ্যায়, কাস্টম সময় এবং -০.২৫ নেগেটিভ মার্কিং দিয়ে বোর্ড ও ভর্তি স্ট্যান্ডার্ড মডেল টেস্ট দাও।"
+  canonicalPath="/mock-test"
+  structuredData={breadcrumbSchema}
+>
+  <nav class="breadcrumb-nav" aria-label="ব্রেডক্রাম্ব">
+    <a href="/">হোম</a>
+    <span aria-hidden="true">/</span>
+    <span>মডেল টেস্ট</span>
+  </nav>
+
+  <CustomMockBuilder client:load />
+</BaseLayout>
