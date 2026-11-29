@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useStore } from '@nanostores/react';
 import { BRAND } from '@config/brand';
-import { STARTER_SUBJECTS, type SubjectMeta } from '@/data/catalogMeta';
+import { readLastStudyBookmark, type LastStudyBookmark } from '@lib/localProgress';
 import {
   getDaysUntilExam,
   getLast7BdDays,
@@ -18,6 +18,11 @@ import {
   type ExamLevel,
   type HscGroup,
 } from '@stores/appStore';
+import type { SubjectManifestEntry } from '@/types/content';
+
+interface HomeDashboardProps {
+  subjects: SubjectManifestEntry[];
+}
 
 const LEVEL_TABS: readonly { id: ExamLevel; labelBn: string }[] = [
   { id: 'hsc', labelBn: 'HSC' },
@@ -34,18 +39,18 @@ const HSC_GROUPS: readonly { id: HscGroup; labelBn: string }[] = [
 
 const QUICK_TOOLS = [
   {
-    href: '/daily',
-    labelBn: 'দৈনিক কুইজ',
-    badge: '১০',
+    href: '/mock-test',
+    labelBn: 'মডেল টেস্ট',
+    badge: 'OMR',
     bg: 'rgba(79, 70, 229, 0.14)',
     color: '#4f46e5',
   },
   {
-    href: '/review',
-    labelBn: 'ভুল ব্যাংক',
-    badge: '✓',
-    bg: 'rgba(220, 38, 38, 0.12)',
-    color: '#dc2626',
+    href: '/daily',
+    labelBn: 'দৈনিক কুইজ',
+    badge: '১০',
+    bg: 'rgba(13, 148, 136, 0.14)',
+    color: '#0d9488',
   },
   {
     href: '/battle',
@@ -55,15 +60,15 @@ const QUICK_TOOLS = [
     color: '#d97706',
   },
   {
-    href: '/meme-studio',
-    labelBn: 'মিম স্টুডিও',
-    badge: '✦',
-    bg: 'rgba(13, 148, 136, 0.14)',
-    color: '#0d9488',
+    href: '/review',
+    labelBn: 'ভুল ব্যাংক',
+    badge: '✓',
+    bg: 'rgba(220, 38, 38, 0.12)',
+    color: '#dc2626',
   },
 ] as const;
 
-function getSubjectCountBadge(subject: SubjectMeta): {
+function getSubjectCountBadge(subject: SubjectManifestEntry): {
   text: string;
   isLive: boolean;
 } {
@@ -83,7 +88,7 @@ function getSubjectCountBadge(subject: SubjectMeta): {
   return { text: 'শীঘ্রই', isLive: false };
 }
 
-function getFormatLabel(mode: SubjectMeta['mode']): string {
+function getFormatLabel(mode: SubjectManifestEntry['mode']): string {
   switch (mode) {
     case 'mcq_cq3':
       return 'MCQ + CQ (৩ অংশ)';
@@ -96,14 +101,16 @@ function getFormatLabel(mode: SubjectMeta['mode']): string {
   }
 }
 
-export function HomeDashboard() {
+export function HomeDashboard({ subjects }: HomeDashboardProps) {
   const examLevel = useStore($examLevel);
   const hscGroup = useStore($hscGroup);
   const stats = useStore($userStats);
   const [query, setQuery] = useState('');
+  const [lastStudy, setLastStudy] = useState<LastStudyBookmark | null>(null);
 
   useEffect(() => {
     void hydrateClientApp();
+    setLastStudy(readLastStudyBookmark());
   }, []);
 
   const daysRemaining = useMemo(
@@ -121,7 +128,7 @@ export function HomeDashboard() {
 
   const filteredSubjects = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return STARTER_SUBJECTS.filter((subj) => {
+    return subjects.filter((subj) => {
       if (subj.level !== examLevel) return false;
       if (
         examLevel === 'hsc' &&
@@ -136,7 +143,7 @@ export function HomeDashboard() {
         subj.slug.toLowerCase().includes(q)
       );
     });
-  }, [examLevel, hscGroup, query]);
+  }, [subjects, examLevel, hscGroup, query]);
 
   return (
     <div className="home-stack">
@@ -150,6 +157,23 @@ export function HomeDashboard() {
           বাকি {toBanglaDigits(daysRemaining)} দিন
         </span>
       </section>
+
+      {/* 1B. 1-Tap Quick-Resume Capsule (Shows automatically once a student starts studying) */}
+      {lastStudy && (
+        <a
+          href={lastStudy.href}
+          className="ev-card ev-card-interactive countdown-strip"
+          aria-label="আগের অধ্যায় থেকে আবার শুরু করো"
+        >
+          <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <strong style={{ fontSize: '0.84rem' }}>{lastStudy.titleBn}</strong>
+            <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+              {lastStudy.subtitleBn}
+            </span>
+          </span>
+          <span className="countdown-pill">এগিয়ে যাও →</span>
+        </a>
+      )}
 
       {/* 2. Clean Rank Hero Card + Real UTC+6 7-Day Streak Bar */}
       <section className="rank-hero" aria-label="তোমার অগ্রগতি ও র‍্যাংক">
@@ -292,9 +316,9 @@ export function HomeDashboard() {
       <section aria-label="বিষয়সমূহ">
         <div className="section-header-row" style={{ marginBottom: '10px' }}>
           <h2 className="section-title">বিষয়ভিত্তিক অনুশীলন</h2>
-          <span className="section-meta">
-            {toBanglaDigits(filteredSubjects.length)}টি বিষয়
-          </span>
+          <a href={`/${examLevel}`} className="section-meta" style={{ color: 'var(--accent-primary)' }}>
+            সব ({toBanglaDigits(filteredSubjects.length)}) →
+          </a>
         </div>
 
         {filteredSubjects.length === 0 ? (
