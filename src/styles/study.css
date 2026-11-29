@@ -1,0 +1,655 @@
+/* ==========================================================================
+   Sprint 3 Study Suite — Subject Hub, Native CQ Reader, MCQ Arena & Formulas
+   100% Original Design System | iPhone 12 (390px) & WCAG 2.2 AA Tuned
+   ========================================================================== */
+
+/* Harmonize KaTeX size with Hind Siliguri / Noto Sans Bengali body text */
+.katex {
+  font-size: 1.05em !important;
+}
+
+.nb-katex-block {
+  display: block;
+  overflow-x: auto;
+  padding: 6px 2px;
+  margin: 4px 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nb-katex-inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Pure-CSS Textbook Matrix [ ] & Determinant | | Renderer */
+.nb-matrix-scroll {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+  margin: 4px 4px;
+  padding: 2px 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nb-matrix-box {
+  position: relative;
+  display: inline-grid;
+  gap: 4px 12px;
+  padding: 4px 10px;
+  font-family: ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+  font-size: 0.96rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.nb-matrix-box.is-square {
+  border-left: 2px solid var(--text-primary);
+  border-right: 2px solid var(--text-primary);
+  border-radius: 3px;
+}
+
+.nb-matrix-box.is-square::before,
+.nb-matrix-box.is-square::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  border-top: 2px solid var(--text-primary);
+  border-bottom: 2px solid var(--text-primary);
+  pointer-events: none;
+}
+
+.nb-matrix-box.is-square::before {
+  left: 0;
+}
+
+.nb-matrix-box.is-square::after {
+  right: 0;
+}
+
+.nb-matrix-box.is-determinant {
+  border-left: 2px solid var(--text-primary);
+  border-right: 2px solid var(--text-primary);
+}
+
+.nb-matrix-cell {
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Breadcrumbs & Hub Hero Headers
+   ========================================================================== */
+
+.breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.breadcrumb-nav a:hover {
+  color: var(--accent-primary);
+  text-decoration: underline;
+}
+
+.hub-hero {
+  position: relative;
+  padding: 18px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--subject-accent, var(--accent-primary));
+  box-shadow: var(--shadow-card);
+  margin-bottom: 14px;
+}
+
+.hub-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hub-kicker {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--subject-accent, var(--accent-primary));
+  margin-bottom: 4px;
+}
+
+.hub-title {
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+  line-height: 1.28;
+}
+
+.hub-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.hub-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-soft);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.secondary-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.secondary-btn.is-saved {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+/* Chapter Cards with Board-Weightage Bar */
+.chapter-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 760px) {
+  .chapter-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.chapter-card {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chapter-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.chapter-num-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--subject-accent, var(--accent-primary));
+  font-weight: 700;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chapter-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.32;
+}
+
+.chapter-submeta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.weightage-track {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-soft);
+  overflow: hidden;
+}
+
+.weightage-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--subject-accent, var(--accent-primary));
+}
+
+.chapter-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chapter-cta-link {
+  flex: 1 1 auto;
+  min-width: 112px;
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  color: var(--text-primary);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.chapter-cta-link.is-primary {
+  background: var(--subject-accent, var(--accent-primary));
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.chapter-cta-link:hover {
+  opacity: 0.92;
+}
+
+/* ==========================================================================
+   100% Original Native CQ Reader
+   ========================================================================== */
+
+.cq-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cq-sticky-bar {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 30;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cq-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cq-bar-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.cq-bar-subtitle {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.cq-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cq-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-soft);
+  overflow: hidden;
+}
+
+.cq-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--success);
+  transition: width 0.25s ease;
+}
+
+/* Compact Single-Row Filter Strip (preserves mobile reading height on iPhone 12) */
+.cq-filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.cq-filter-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.cq-chip {
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cq-chip.is-active {
+  background: var(--subject-accent, var(--accent-primary));
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.cq-year-select {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 16px; /* Strict iOS no-zoom */
+  line-height: 1;
+}
+
+/* Quick Formula Peek Drawer inside CQ Reader */
+.formula-peek-panel {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formula-peek-item {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* CQ Accordion Card */
+.cq-card {
+  padding: 14px;
+  border-left: 4px solid var(--subject-accent, var(--accent-primary));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cq-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cq-card-id-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cq-num-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--subject-accent, var(--accent-primary));
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.cq-board-pill {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.cq-rating-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cq-rate-btn {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.cq-rate-btn.is-mastered {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.cq-rate-btn.is-revision {
+  background: var(--warning-soft);
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.cq-stem-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-soft);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.cq-parts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cq-part-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+.cq-part-trigger {
+  width: 100%;
+  padding: 11px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cq-part-trigger:hover {
+  background: var(--bg-surface-soft);
+}
+
+.cq-part-q-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+
+.cq-part-letter {
+  font-weight: 700;
+  color: var(--subject-accent, var(--accent-primary));
+  flex-shrink: 0;
+}
+
+.cq-part-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cq-marks-pill {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface-soft);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.cq-part-answer {
+  padding: 12px;
+  border-top: 1px dashed var(--border-strong);
+  background: var(--bg-surface-soft);
+  font-size: 0.93rem;
+  line-height: 1.68;
+  white-space: pre-line;
+}
+
+/* ==========================================================================
+   MCQ Arena, Combo Bar, OMR Grid & Formula Cards (Used in Sprint 3 Part B)
+   ========================================================================== */
+
+.arena-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.combo-badge {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.mcq-option-btn {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.94rem;
+  line-height: 1.48;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.mcq-option-btn:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.mcq-option-btn.is-selected {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.mcq-option-btn.is-correct {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.mcq-option-btn.is-wrong {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.omr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 6px;
+}
+
+.omr-dot {
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.omr-dot.is-current {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.omr-dot.is-answered {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* Blur-to-Recall Formula Toggle */
+.formula-blur-target {
+  transition: filter 0.18s ease;
+}
+
+.formula-blur-target.is-blurred {
+  filter: blur(7px);
+  user-select: none;
+}
+
+/* Crawlable SEO Preview Details (zero JS required) */
+.seo-preview-section {
+  margin-top: 20px;
+  padding: 16px;
+}
+
+.seo-preview-section h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
