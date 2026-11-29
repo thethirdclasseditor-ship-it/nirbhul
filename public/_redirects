@@ -1,0 +1,7 @@
+# Clean canonical redirects
+/home / 301
+/index.html / 301
+
+# Sprint 6 Cutover Note:
+# Deploy this rule on the legacy examverse-1tw.pages.dev project once your new custom domain is live:
+# /* https://YOUR_NEW_DOMAIN.com/:splat 301
