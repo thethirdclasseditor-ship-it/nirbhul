@@ -1,13 +1,24 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { BRAND } from '@config/brand';
 
+export interface StreakWagerState {
+  startBdDate: string;
+  targetDays: number;
+  stakeCoins: number;
+  completedDays: string[]; // Unique UTC+6 YYYY-MM-DD dates completed during wager
+  status: 'active' | 'won' | 'lost';
+}
+
 export interface UserStatsRecord {
   id: 'local_user';
   xp: number;
   coins: number;
   streakDays: number;
+  longestStreak?: number;
+  streakFreezes?: number;
+  activeWager?: StreakWagerState | null;
   lastActiveBdDate: string | null;
-  weeklyActivity: string[]; // Array of YYYY-MM-DD (UTC+6) dates with study activity
+  weeklyActivity: string[]; // Rolling unique UTC+6 YYYY-MM-DD dates (up to 60 days for heatmap)
   totalSolved: number;
   totalCorrect: number;
   migratedFromLegacy: boolean;
@@ -38,12 +49,63 @@ export interface FsrsCardRecord {
   reps: number;
   lapses: number;
   state: 0 | 1 | 2 | 3; // New | Learning | Review | Relearning
+  // Extended v2 FSRS fields (optional for seamless v1 backwards compatibility)
+  elapsedDays?: number;
+  scheduledDays?: number;
+  learningSteps?: number;
+  lastReviewAt?: number;
+  frontText?: string;
+  backText?: string;
+  noteText?: string;
+  chapterNo?: number;
+  sourceType?: 'formula' | 'mcq' | 'custom';
 }
 
 export interface CqProgressRecord {
   cqId: string;
   subjectSlug: string;
   status: 'mastered' | 'revision';
+  updatedAt: number;
+}
+
+export interface DailySprintRecord {
+  bdDate: string; // YYYY-MM-DD in Asia/Dhaka
+  totalQuestions: number;
+  correctCount: number;
+  xpEarned: number;
+  coinsEarned: number;
+  completedAt: number;
+}
+
+export interface ChapterMasteryRecord {
+  chapterKey: string; // e.g., "finance-1st-paper:ch-1"
+  subjectSlug: string;
+  chapterNo: number;
+  totalAttempts: number;
+  totalCorrect: number;
+  lastPracticedAt: number;
+}
+
+export interface StudyPlanTask {
+  id: string;
+  dayIndex: number; // 0 (Sat) to 6 (Fri)
+  subjectSlug: string;
+  subjectTitleBn: string;
+  chapterNo: number;
+  chapterTitleBn: string;
+  taskType: 'mcq' | 'cq' | 'revision';
+  estimatedMinutes: number;
+  completed: boolean;
+}
+
+export interface StudyPlanRecord {
+  id: 'active_plan';
+  examLevel: 'hsc' | 'ssc' | 'admission' | 'bcs';
+  targetExamLabelBn: string;
+  targetExamIsoDate: string;
+  dailyHours: number;
+  selectedSubjectSlugs: string[];
+  tasks: StudyPlanTask[];
   updatedAt: number;
 }
 
@@ -59,6 +121,9 @@ export const DEFAULT_USER_STATS: UserStatsRecord = {
   xp: 0,
   coins: 0,
   streakDays: 0,
+  longestStreak: 0,
+  streakFreezes: 1,
+  activeWager: null,
   lastActiveBdDate: null,
   weeklyActivity: [],
   totalSolved: 0,
@@ -73,16 +138,32 @@ class NirbhulOfflineDB extends Dexie {
   mistakeBank!: EntityTable<MistakeBankRecord, 'questionId'>;
   fsrsCards!: EntityTable<FsrsCardRecord, 'cardId'>;
   cqProgress!: EntityTable<CqProgressRecord, 'cqId'>;
+  dailySprints!: EntityTable<DailySprintRecord, 'bdDate'>;
+  chapterMastery!: EntityTable<ChapterMasteryRecord, 'chapterKey'>;
+  studyPlans!: EntityTable<StudyPlanRecord, 'id'>;
   syncQueue!: EntityTable<SyncQueueRecord, 'id'>;
 
   constructor() {
     super(BRAND.indexedDbName);
+
     this.version(1).stores({
       userStats: 'id',
       chapterCache: 'chapterKey, savedAt',
       mistakeBank: 'questionId, subjectSlug, lastWrongAt',
       fsrsCards: 'cardId, subjectSlug, dueAt, state',
       cqProgress: 'cqId, subjectSlug, status',
+      syncQueue: '++id, action, createdAt',
+    });
+
+    this.version(2).stores({
+      userStats: 'id',
+      chapterCache: 'chapterKey, savedAt',
+      mistakeBank: 'questionId, subjectSlug, lastWrongAt',
+      fsrsCards: 'cardId, subjectSlug, dueAt, state',
+      cqProgress: 'cqId, subjectSlug, status',
+      dailySprints: 'bdDate, completedAt',
+      chapterMastery: 'chapterKey, subjectSlug, lastPracticedAt',
+      studyPlans: 'id',
       syncQueue: '++id, action, createdAt',
     });
   }
@@ -111,7 +192,6 @@ interface LegacyExamVerseShape {
     weeklyActivity?: unknown;
     totalAnswered?: unknown;
     totalCorrect?: unknown;
-    mistakes?: unknown;
   };
   xp?: unknown;
   streak?: unknown;
@@ -134,7 +214,15 @@ export async function loadOrMigrateUserStats(): Promise<UserStatsRecord> {
 
   const existing = await db.userStats.get('local_user');
   if (existing) {
-    return existing;
+    return {
+      ...DEFAULT_USER_STATS,
+      ...existing,
+      streakFreezes: existing.streakFreezes ?? 1,
+      longestStreak: Math.max(
+        existing.longestStreak ?? 0,
+        existing.streakDays,
+      ),
+    };
   }
 
   let initial: UserStatsRecord = {
@@ -162,6 +250,7 @@ export async function loadOrMigrateUserStats(): Promise<UserStatsRecord> {
         ...initial,
         xp,
         streakDays,
+        longestStreak: streakDays,
         weeklyActivity,
         totalSolved: asSafeInt(
           'totalAnswered' in src ? src.totalAnswered : 0,
