@@ -87,6 +87,10 @@ async function generateSitemaps(): Promise<void> {
     { loc: `${SITE_URL}/admission`, lastmod: todayIso },
     { loc: `${SITE_URL}/bcs`, lastmod: todayIso },
     { loc: `${SITE_URL}/mock-test`, lastmod: todayIso },
+    { loc: `${SITE_URL}/daily`, lastmod: todayIso },
+    { loc: `${SITE_URL}/meme-studio`, lastmod: todayIso },
+    { loc: `${SITE_URL}/leaderboard`, lastmod: todayIso },
+    { loc: `${SITE_URL}/planner`, lastmod: todayIso },
     ...subjects.map((s) => ({
       loc: `${SITE_URL}/${s.level}/${s.slug}`,
       lastmod: todayIso,
