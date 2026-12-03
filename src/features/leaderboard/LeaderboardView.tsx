@@ -169,7 +169,7 @@ export function LeaderboardView() {
       <section className="ev-card cq-card" aria-label="সাপ্তাহিক র‍্যাংকিং">
         <div className="section-header-row">
           <h2 className="section-title">শীর্ষ ৩০ শিক্ষার্থী</h2>
-          <span className="section-meta">শীর্ষ ৫ -> প্রমোশন জোন</span>
+          <span className="section-meta">শীর্ষ ৫ &rarr; প্রমোশন জোন</span>
         </div>
 
         {loading ? (
