@@ -54,7 +54,7 @@ function normalizeHeaderKey(raw: string): string {
 
 function parseAnswerLetter(raw: string): 0 | 1 | 2 | 3 | null {
   const val = raw.trim().toUpperCase();
-  if (val === 'A' || val === 'ক' || val === '0' || val === '1' && false) return 0;
+  if (val === 'A' || val === 'ক' || val === '0') return 0;
   if (val === 'B' || val === 'খ' || val === '1') return 1;
   if (val === 'C' || val === 'গ' || val === '2') return 2;
   if (val === 'D' || val === 'ঘ' || val === '3') return 3;
@@ -105,7 +105,6 @@ export async function analyzeRawMcqRows(
     const rowNumber = i + 2; // Row 1 is the header row
     if (!raw) continue;
 
-    // Normalize keys so variations like "Chapter No" / "chapter_no" work seamlessly
     const rec: Record<string, string> = {};
     for (const [k, v] of Object.entries(raw)) {
       rec[normalizeHeaderKey(k)] = typeof v === 'string' ? v : String(v ?? '');
@@ -118,7 +117,6 @@ export async function analyzeRawMcqRows(
     const optD = cleanBanglaDisplayText(pickField(rec, ['opt_d', 'option_d', 'd']));
     const ansRaw = pickField(rec, ['correct_ans', 'correct_option', 'answer', 'ans']);
 
-    // Skip completely empty trailing rows quietly
     if (!questionRaw.trim() && !optA && !optB && !optC && !optD) {
       continue;
     }
@@ -169,7 +167,8 @@ export async function analyzeRawMcqRows(
     const chNoNum = Number(
       pickField(rec, ['chapter_no', 'chapter', 'ch_no']).replace(/[^\d]/g, ''),
     );
-    const chapterNo = Number.isFinite(chNoNum) && chNoNum > 0 ? Math.floor(chNoNum) : 1;
+    const chapterNo =
+      Number.isFinite(chNoNum) && chNoNum > 0 ? Math.floor(chNoNum) : 1;
     const chapterName =
       cleanBanglaDisplayText(
         pickField(rec, ['chapter_name', 'chapter_title']),
@@ -217,7 +216,6 @@ export async function analyzeRawMcqRows(
 
   const cleanReady = Array.from(readyByHash.values());
 
-  // Stage 3 Fuzzy Near-Duplicate Scan (capped cleanly for fast UI responsiveness)
   const scanLimit = Math.min(cleanReady.length, 300);
   for (let i = 0; i < scanLimit; i += 1) {
     const a = cleanReady[i];
@@ -289,8 +287,24 @@ export async function parseCsvTextForDryRun(
   return analyzeRawMcqRows(parsed.data);
 }
 
+interface ExcelSheetObject {
+  sheet: string;
+  data: ReadonlyArray<ReadonlyArray<unknown>>;
+}
+
+function isSheetObjectArray(val: unknown): val is ExcelSheetObject[] {
+  return (
+    Array.isArray(val) &&
+    val.length > 0 &&
+    typeof val[0] === 'object' &&
+    val[0] !== null &&
+    'sheet' in val[0] &&
+    'data' in val[0]
+  );
+}
+
 /**
- * Browser-only safe Excel (.xlsx) & CSV/TSV file reader using `read-excel-file/browser` (v9, 0 CVEs)
+ * Browser-only safe Excel (.xlsx) & CSV/TSV file reader using `read-excel-file/browser`
  * and `papaparse` — completely replacing legacy vulnerable `xlsx`.
  */
 export async function parseUploadFileForDryRun(
@@ -305,20 +319,29 @@ export async function parseUploadFileForDryRun(
   }
 
   if (lower.endsWith('.xlsx')) {
-    const mod = await import('read-excel-file/browser');
-    const readAllSheets = mod.default;
-    const sheets = await readAllSheets(file);
+    const mod = (await import('read-excel-file/browser')) as unknown as {
+      default: (input: File) => Promise<unknown>;
+    };
+    const rawResult = await mod.default(file);
 
-    if (!sheets || sheets.length === 0) {
-      throw new Error('Excel ফাইলে কোনো শিট পাওয়া যায়নি।');
+    if (isSheetObjectArray(rawResult)) {
+      const mcqSheet =
+        rawResult.find((s) => s.sheet.trim().toLowerCase() === 'mcq') ??
+        rawResult[0]!;
+      const records = matrixToRecordRows(mcqSheet.data);
+      const report = await analyzeRawMcqRows(records);
+      return { report, sheetUsed: mcqSheet.sheet };
     }
 
-    const mcqSheet =
-      sheets.find((s) => s.sheet.trim().toLowerCase() === 'mcq') ?? sheets[0]!;
+    if (Array.isArray(rawResult) && rawResult.length > 0) {
+      const records = matrixToRecordRows(
+        rawResult as ReadonlyArray<ReadonlyArray<unknown>>,
+      );
+      const report = await analyzeRawMcqRows(records);
+      return { report, sheetUsed: file.name };
+    }
 
-    const records = matrixToRecordRows(mcqSheet.data);
-    const report = await analyzeRawMcqRows(records);
-    return { report, sheetUsed: mcqSheet.sheet };
+    throw new Error('Excel ফাইলে কোনো শিট পাওয়া যায়নি।');
   }
 
   throw new Error('শুধুমাত্র .xlsx, .csv অথবা .tsv ফাইল সাপোর্ট করে।');
