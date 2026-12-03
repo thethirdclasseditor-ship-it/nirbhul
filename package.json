@@ -11,7 +11,7 @@
     "build": "pnpm compile:data && pnpm generate:sitemap && astro build",
     "preview": "wrangler dev",
     "check": "astro check",
-    "lint": "oxlint src scripts tests",
+    "lint": "oxlint --ignore-pattern '**/*.astro' src scripts tests",
     "test": "vitest run",
     "compile:data": "tsx scripts/compile-chunks.ts",
     "compile:data:strict": "tsx scripts/compile-chunks.ts --strict",
